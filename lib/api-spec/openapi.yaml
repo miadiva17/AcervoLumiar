@@ -1,0 +1,530 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification for Biblioteca Escolar
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: books
+    description: Book management
+  - name: isbn
+    description: ISBN lookup
+  - name: stats
+    description: Statistics and reporting
+  - name: loans
+    description: Book loan tracking
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /books:
+    get:
+      operationId: listBooks
+      tags: [books]
+      summary: List all books
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: shelf_color
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of books
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Book"
+    post:
+      operationId: createBook
+      tags: [books]
+      summary: Create a new book entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /books/{id}:
+    get:
+      operationId: getBook
+      tags: [books]
+      summary: Get a single book
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Book found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateBook
+      tags: [books]
+      summary: Update a book
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteBook
+      tags: [books]
+      summary: Delete a book
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /isbn/{isbn}:
+    get:
+      operationId: lookupIsbn
+      tags: [isbn]
+      summary: Look up book info by ISBN
+      parameters:
+        - name: isbn
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Book info found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IsbnInfo"
+        "404":
+          description: ISBN not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /loans:
+    get:
+      operationId: listLoans
+      tags: [loans]
+      summary: List all loans
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, returned, overdue]
+        - name: book_id
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of loans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Loan"
+    post:
+      operationId: createLoan
+      tags: [loans]
+      summary: Create a new loan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoanInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Loan"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /loans/{id}/return:
+    patch:
+      operationId: returnLoan
+      tags: [loans]
+      summary: Mark a loan as returned
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Loan marked as returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Loan"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /loans/stats:
+    get:
+      operationId: getLoanStats
+      tags: [loans]
+      summary: Get loan statistics
+      responses:
+        "200":
+          description: Loan statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoanStats"
+
+  /stats/categories:
+    get:
+      operationId: getCategoryStats
+      tags: [stats]
+      summary: Get book count per category
+      responses:
+        "200":
+          description: Category statistics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryStat"
+
+  /stats/summary:
+    get:
+      operationId: getLibrarySummary
+      tags: [stats]
+      summary: Get library summary totals
+      responses:
+        "200":
+          description: Library summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LibrarySummary"
+
+  /stats/recent:
+    get:
+      operationId: getRecentBooks
+      tags: [stats]
+      summary: Get recently added books
+      responses:
+        "200":
+          description: Recent books
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Book"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Book:
+      type: object
+      properties:
+        id:
+          type: integer
+        isbn:
+          type: string
+        title:
+          type: string
+        author:
+          type: string
+        genre:
+          type: ["string", "null"]
+        category_code:
+          type: string
+        catalog_code:
+          type: string
+        shelf_color:
+          type: ["string", "null"]
+        created_at:
+          type: string
+        updated_at:
+          type: string
+      required:
+        - id
+        - isbn
+        - title
+        - author
+        - category_code
+        - catalog_code
+        - created_at
+        - updated_at
+
+    BookInput:
+      type: object
+      properties:
+        isbn:
+          type: string
+        title:
+          type: string
+        author:
+          type: string
+        genre:
+          type: string
+        category_code:
+          type: string
+        shelf_color:
+          type: string
+      required:
+        - isbn
+        - title
+        - author
+        - category_code
+
+    BookUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        author:
+          type: string
+        genre:
+          type: string
+        category_code:
+          type: string
+        shelf_color:
+          type: string
+
+    IsbnInfo:
+      type: object
+      properties:
+        isbn:
+          type: string
+        title:
+          type: string
+        author:
+          type: string
+        genre:
+          type: ["string", "null"]
+        publisher:
+          type: ["string", "null"]
+        year:
+          type: ["string", "null"]
+        cover_url:
+          type: ["string", "null"]
+      required:
+        - isbn
+        - title
+        - author
+
+    CategoryStat:
+      type: object
+      properties:
+        category_code:
+          type: string
+        category_name:
+          type: string
+        count:
+          type: integer
+        next_number:
+          type: integer
+      required:
+        - category_code
+        - category_name
+        - count
+        - next_number
+
+    Loan:
+      type: object
+      properties:
+        id:
+          type: integer
+        book_id:
+          type: integer
+        book_title:
+          type: string
+        book_catalog_code:
+          type: string
+        borrower_name:
+          type: string
+        borrower_class:
+          type: ["string", "null"]
+        loan_date:
+          type: string
+        due_date:
+          type: string
+        returned_at:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        is_overdue:
+          type: boolean
+        created_at:
+          type: string
+      required:
+        - id
+        - book_id
+        - book_title
+        - book_catalog_code
+        - borrower_name
+        - loan_date
+        - due_date
+        - is_overdue
+        - created_at
+
+    LoanInput:
+      type: object
+      properties:
+        book_id:
+          type: integer
+        borrower_name:
+          type: string
+        borrower_class:
+          type: string
+        due_date:
+          type: string
+        notes:
+          type: string
+      required:
+        - book_id
+        - borrower_name
+        - due_date
+
+    LoanStats:
+      type: object
+      properties:
+        total_active:
+          type: integer
+        total_overdue:
+          type: integer
+        total_returned:
+          type: integer
+        total_all_time:
+          type: integer
+      required:
+        - total_active
+        - total_overdue
+        - total_returned
+        - total_all_time
+
+    LibrarySummary:
+      type: object
+      properties:
+        total_books:
+          type: integer
+        total_categories:
+          type: integer
+        most_recent_book:
+          type: ["string", "null"]
+        books_this_month:
+          type: integer
+      required:
+        - total_books
+        - total_categories
+        - books_this_month
